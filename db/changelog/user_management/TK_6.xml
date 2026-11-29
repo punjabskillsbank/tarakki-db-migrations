@@ -59,6 +59,34 @@
             <dropTable tableName="members"/>
         </rollback>
     </changeSet>
+
+    <changeSet id="TK_6_03_Add_Member_Role_Id" author="dhruvjot-codes">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="members" columnName="member_role_id"/>
+            </not>
+        </preConditions>
+
+        <addColumn tableName="members">
+            <column name="member_role_id" type="BIGINT"/>
+        </addColumn>
+
+        <addForeignKeyConstraint
+                baseTableName="members"
+                baseColumnNames="member_role_id"
+                constraintName="fk_members_member_role_id"
+                referencedTableName="roles"
+                referencedColumnNames="role_id"/>
+
+        <rollback>
+            <dropForeignKeyConstraint
+                    baseTableName="members"
+                    constraintName="fk_members_member_role_id"/>
+            <dropColumn
+                    tableName="members"
+                    columnName="member_role_id"/>
+        </rollback>
+    </changeSet>
 </databaseChangeLog>
 
 

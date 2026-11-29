@@ -37,6 +37,9 @@
     </changeSet>
 
     <changeSet id="TK_164_02_Insert_Default_Roles" author="dhruvjot-codes">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM roles WHERE role_name = 'PLATFORM_ADMIN'</sqlCheck>
+        </preConditions>
         <insert tableName="roles">
             <column name="role_name" value="PLATFORM_ADMIN"/>
             <column name="role_description" value="Full administrative access across the whole Tarakki platform"/>
