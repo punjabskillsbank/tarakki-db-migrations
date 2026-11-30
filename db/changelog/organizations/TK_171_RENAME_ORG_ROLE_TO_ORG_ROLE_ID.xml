@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.8.xsd">
+
+    <changeSet id="TK_171_RENAME_ORG_ROLE_TO_ORG_ROLE_ID" author="Ishmeet Singh">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="org_members"/>
+                <columnExists tableName="org_members" columnName="org_member_role"/>
+                <tableExists tableName="roles"/>
+            </and>
+        </preConditions>
+
+        <addColumn tableName="org_members">
+            <column name="org_role_id" type="BIGINT"/>
+        </addColumn>
+
+       <sql>
+            UPDATE org_members om
+            SET org_role_id = r.role_id
+            FROM roles r
+            WHERE r.role_name = om.org_member_role::text;
+        </sql>
+
+       <addNotNullConstraint
+                tableName="org_members"
+                columnName="org_role_id"
+                columnDataType="BIGINT"/>
+
+        <dropColumn
+                tableName="org_members"
+                columnName="org_member_role"/>
+
+       <addForeignKeyConstraint
+                baseTableName="org_members"
+                baseColumnNames="org_role_id"
+                constraintName="fk_org_members_roles"
+                referencedTableName="roles"
+                referencedColumnNames="role_id"
+                onDelete="CASCADE"/>
+
+        <rollback>
+            <dropForeignKeyConstraint
+                    baseTableName="org_members"
+                    constraintName="fk_org_members_roles"/>
+
+            <addColumn tableName="org_members">
+                <column name="org_member_role" type="org_member_role_enum"/>
+            </addColumn>
+
+            <sql>
+                UPDATE org_members om
+                SET org_member_role = r.role_name::org_member_role_enum
+                FROM roles r
+                WHERE r.role_id = om.org_role_id;
+            </sql>
+
+            <addNotNullConstraint
+                    tableName="org_members"
+                    columnName="org_member_role"
+                    columnDataType="org_member_role_enum"/>
+
+            <dropColumn
+                    tableName="org_members"
+                    columnName="org_role_id"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>
