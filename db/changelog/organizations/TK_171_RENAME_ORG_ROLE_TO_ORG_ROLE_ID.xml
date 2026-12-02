@@ -15,20 +15,17 @@
         </preConditions>
 
         <addColumn tableName="org_members">
-            <column name="org_role_id" type="BIGINT"/>
+            <column name="org_role_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
         </addColumn>
 
-       <sql>
+        <sql>
             UPDATE org_members om
             SET org_role_id = r.role_id
             FROM roles r
             WHERE r.role_name = om.org_member_role::text;
         </sql>
-
-       <addNotNullConstraint
-                tableName="org_members"
-                columnName="org_role_id"
-                columnDataType="BIGINT"/>
 
         <dropColumn
                 tableName="org_members"
@@ -48,7 +45,9 @@
                     constraintName="fk_org_members_roles"/>
 
             <addColumn tableName="org_members">
-                <column name="org_member_role" type="org_member_role_enum"/>
+                <column name="org_member_role" type="org_member_role_enum">
+                    <constraints nullable="false"/>
+                </column>
             </addColumn>
 
             <sql>
@@ -57,11 +56,6 @@
                 FROM roles r
                 WHERE r.role_id = om.org_role_id;
             </sql>
-
-            <addNotNullConstraint
-                    tableName="org_members"
-                    columnName="org_member_role"
-                    columnDataType="org_member_role_enum"/>
 
             <dropColumn
                     tableName="org_members"
