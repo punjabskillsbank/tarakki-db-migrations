@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.8.xsd">
+
+    <changeSet id="TK_174_RENAME_ROLE_TO_BOARD_ROLE_ID" author="codebyjsa">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="boards_members"/>
+                <columnExists tableName="boards_members" columnName="role"/>
+                <tableExists tableName="roles"/>
+            </and>
+        </preConditions>
+
+        <addColumn tableName="boards_members">
+            <column name="board_role_id" type="BIGINT"/>
+        </addColumn>
+
+        <sql>
+            UPDATE boards_members bm
+            SET board_role_id = r.role_id
+            FROM roles r
+            WHERE r.role_name = CASE bm.role::text
+                WHEN 'MEMBER' THEN 'BOARD_MEMBER'
+                ELSE bm.role::text
+            END;
+        </sql>
+
+        <addNotNullConstraint
+                tableName="boards_members"
+                columnName="board_role_id"
+                columnDataType="BIGINT"/>
+
+        <dropColumn
+                tableName="boards_members"
+                columnName="role"/>
+
+        <dropColumn
+                tableName="boards_members"
+                columnName="can_edit"/>
+
+        <dropColumn
+                tableName="boards_members"
+                columnName="can_view"/>
+
+        <addForeignKeyConstraint
+                baseTableName="boards_members"
+                baseColumnNames="board_role_id"
+                constraintName="fk_boards_members_roles"
+                referencedTableName="roles"
+                referencedColumnNames="role_id"
+                onDelete="CASCADE"/>
+
+        <rollback>
+            <dropForeignKeyConstraint
+                    baseTableName="boards_members"
+                    constraintName="fk_boards_members_roles"/>
+
+            <addColumn tableName="boards_members">
+                <column name="role" type="board_role" defaultValue="MEMBER"/>
+                <column name="can_edit" type="BOOLEAN" defaultValueBoolean="false">
+                    <constraints nullable="false"/>
+                </column>
+                <column name="can_view" type="BOOLEAN" defaultValueBoolean="true">
+                    <constraints nullable="false"/>
+                </column>
+            </addColumn>
+
+            <sql>
+                UPDATE boards_members bm
+                SET role = (CASE r.role_name
+                    WHEN 'BOARD_ADMIN' THEN 'BOARD_ADMIN'
+                    ELSE 'MEMBER'
+                END)::board_role
+                FROM roles r
+                WHERE r.role_id = bm.board_role_id;
+            </sql>
+
+            <addNotNullConstraint
+                    tableName="boards_members"
+                    columnName="role"
+                    columnDataType="board_role"/>
+
+            <dropColumn
+                    tableName="boards_members"
+                    columnName="board_role_id"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>
