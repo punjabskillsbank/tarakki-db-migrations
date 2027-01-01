@@ -18,6 +18,16 @@
             <column name="board_role_id" type="BIGINT"/>
         </addColumn>
 
+        <sql>
+            UPDATE boards_members bm
+            SET board_role_id = r.role_id
+            FROM roles r
+            WHERE r.role_name = CASE bm.role::text
+                WHEN 'MEMBER' THEN 'BOARD_MEMBER'
+                ELSE bm.role::text
+            END;
+        </sql>
+
         <addNotNullConstraint
                 tableName="boards_members"
                 columnName="board_role_id"
@@ -57,6 +67,16 @@
                     <constraints nullable="false"/>
                 </column>
             </addColumn>
+
+            <sql>
+                UPDATE boards_members bm
+                SET role = (CASE r.role_name
+                    WHEN 'BOARD_ADMIN' THEN 'BOARD_ADMIN'
+                    ELSE 'MEMBER'
+                END)::board_role
+                FROM roles r
+                WHERE r.role_id = bm.board_role_id;
+            </sql>
 
             <addNotNullConstraint
                     tableName="boards_members"
